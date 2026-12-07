@@ -544,14 +544,66 @@ $('#entry-dialog').addEventListener('close', finishEntry);
 $('#entry-dialog').addEventListener('keydown', event => {
   if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeQuickAdd(); }
 });
+// A datalist only shows options matching the current text, so clear the field on focus to reveal every option.
+function restoreListInput(input) {
+  if (input.dataset.previous === undefined) return;
+  if (!input.value.trim()) input.value = input.dataset.previous;
+  input.placeholder = input.dataset.placeholder || '';
+  delete input.dataset.previous;
+  delete input.dataset.placeholder;
+}
+document.addEventListener('focusin', event => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || !input.list || input.dataset.previous !== undefined) return;
+  input.dataset.previous = input.value;
+  input.dataset.placeholder = input.placeholder;
+  if (input.value) input.placeholder = input.value;
+  input.value = '';
+});
+document.addEventListener('focusout', event => {
+  if (event.target instanceof HTMLInputElement && event.target.list) restoreListInput(event.target);
+});
+document.addEventListener('click', event => {
+  const wrapper = event.target.closest?.('.input-with-icon');
+  const input = wrapper && $('input[list]', wrapper);
+  if (!input || event.target === input) return;
+  input.focus();
+  try { input.showPicker?.(); } catch {}
+});
+// Exact match first, then prefix, then word prefix, then substring.
+function bestMatch(names, text) {
+  const query = text.trim().toLowerCase();
+  if (!query) return undefined;
+  const lower = names.map(name => name.toLowerCase());
+  const index = [
+    name => name === query,
+    name => name.startsWith(query),
+    name => name.split(/[^a-z0-9]+/).some(word => word.startsWith(query)),
+    name => name.includes(query)
+  ].reduce((found, test) => found >= 0 ? found : lower.findIndex(test), -1);
+  return index >= 0 ? names[index] : undefined;
+}
+document.addEventListener('keydown', event => {
+  const input = event.target;
+  if (event.key !== 'Enter' || !(input instanceof HTMLInputElement) || !input.list || !input.value.trim()) return;
+  const names = [...input.list.options].map(option => option.value);
+  if (names.some(name => name.toLowerCase() === input.value.trim().toLowerCase())) return;
+  const match = bestMatch(names, input.value);
+  if (!match) return;
+  event.preventDefault();
+  event.stopPropagation();
+  input.value = match;
+}, true);
 function formValues(root, inline = false) {
+  for (const input of $$('input[list]', root)) restoreListInput(input);
   const field = name => inline ? $(`[data-edit="${name}"]`, root) : $(`[name="${name}"]`, root);
   for (const input of $$('input', root)) if (!input.reportValidity()) return null;
   const categoryName = field('category').value.trim();
-  const category = categoryName ? state.categories.find(item => item.name.toLowerCase() === categoryName.toLowerCase()) : state.categories.find(item => item.id === 'other') || state.categories[0];
+  const matchedCategory = bestMatch(state.categories.map(item => item.name), categoryName);
+  const category = categoryName ? state.categories.find(item => item.name === matchedCategory) : state.categories.find(item => item.id === 'other') || state.categories[0];
   if (!category) throw new Error('Choose an existing category, or create one in Categories.');
   const paymentName = field('payment').value.trim() || 'UPI';
-  const payment = defaultPayments.find(item => item.toLowerCase() === paymentName.toLowerCase());
+  const payment = bestMatch(defaultPayments, paymentName);
   if (!payment) throw new Error('Choose a payment method from the list.');
   const amount = Math.round(Number(field('amount').value) * 100) / 100;
   const description = field('description').value.trim() || 'Expense';

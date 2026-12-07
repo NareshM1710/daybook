@@ -41,4 +41,4 @@ button.icon-button,.pagination .icon-button,.row-actions .icon-button{min-width:
 @media(max-width:1060px){.tab{min-width:44px}.mini-tabs button,.button,.text-button{min-height:44px}.mini-tabs button{min-width:44px;font-size:12px}.mobile-nav button{min-height:54px}.expense-table .expense-amount{max-width:130px}.category-name{overflow-wrap:anywhere}}
 #entry-dialog,#entry-dialog .quick-add{max-height:calc(var(--entry-height,100dvh) - 32px)}
 @media(max-width:600px){#entry-dialog{bottom:var(--entry-bottom,0px)}#entry-dialog,#entry-dialog .quick-add{max-height:var(--entry-height,100dvh)}}
-.expense-table .expense-amount{white-space:normal;overflow-wrap:anywhere}.budget-strip strong,.bill-amount{max-width:100%;overflow-wrap:anywhere}.group-row strong{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.expense-table .expense-amount{white-space:normal;overflow-wrap:anywhere}.budget-strip strong,.bill-amount{max-width:100%;overflow-wrap:anywhere}.group-row strong{white-space:normal;overflow-wrap:anywhere;min-width:0}.input-with-icon>svg:last-child{cursor:pointer}
